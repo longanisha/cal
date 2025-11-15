@@ -1,0 +1,37 @@
+services:
+  backend:
+    build: .
+    ports:
+      - "34242:5000"
+    volumes:
+      - .:/app
+      - static_files:/app/static  # 保留构建的静态文件
+    environment:
+      APP_ENV: dev
+      DATABASE_URL: postgresql://appuser:password@database:5432/appdb
+    depends_on:
+      database:
+        condition: service_healthy
+    restart: on-failure
+
+  database:
+    image: postgres:16
+    restart: always
+    environment:
+      POSTGRES_USER: appuser
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: appdb
+    ports:
+      - "54242:5432"
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U appuser -d appdb"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  dbdata:
+  static_files:
+
